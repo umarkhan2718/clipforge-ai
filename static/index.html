@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipforge — Turn long videos into viral clips with AI</title>
+<meta name="description" content="Upload a podcast, stream or long video. Clipforge AI finds the best moments and renders vertical, captioned clips you can download instantly.">
+<style>
+:root{--bg:#0a0a12;--surface:#14141f;--surface2:#1b1b2a;--border:#26263a;--text:#f2f2f8;--muted:#9a9ab0;--accent:#7c5cff;--accent2:#00d4ff;--good:#2ee6a8;--bad:#ff6b81;--radius:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(1000px 500px at 80% -10%,rgba(124,92,255,.25),transparent),radial-gradient(800px 400px at 0% 0%,rgba(0,212,255,.12),transparent),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+a{color:var(--accent2);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+.logo{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.logo span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav .links a{color:var(--muted);margin-left:22px;font-size:15px}
+nav .links a:hover{color:var(--text)}
+.hero{text-align:center;padding:56px 0 30px}
+.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.08;letter-spacing:-1.5px;font-weight:800}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:18px;max-width:640px;margin:18px auto 0}
+.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.badge{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px}
+.studio{margin:36px 0 10px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.studio h2{font-size:24px;margin-bottom:4px}
+.studio .sub{color:var(--muted);margin-bottom:22px}
+label{display:block;font-size:14px;font-weight:600;margin:18px 0 8px}
+input[type=email],select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:13px 14px;font-size:16px}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.btn{display:inline-block;background:linear-gradient(90deg,var(--accent),#5a3df0);color:#fff;border:0;border-radius:10px;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+.btn.big{width:100%;padding:16px;font-size:17px;margin-top:22px}
+.planbar{display:none;margin-top:14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:14px}
+.planbar b{color:var(--good)}
+.planbar .note{color:var(--muted)}
+.drop{border:2px dashed var(--border);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--accent);background:rgba(124,92,255,.06)}
+.drop .big-icon{font-size:34px;display:block;margin-bottom:8px}
+.drop b{color:var(--text)}
+.fileinfo{margin-top:10px;font-size:14px;color:var(--good);display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:700px){.grid2,.row{grid-template-columns:1fr}}
+.progress-wrap{display:none;margin-top:24px}
+.bar{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .6s}
+.status{margin-top:10px;color:var(--muted);font-size:15px}
+.error{display:none;margin-top:18px;background:rgba(255,107,129,.1);border:1px solid rgba(255,107,129,.4);color:#ffb3c0;border-radius:10px;padding:13px 16px;font-size:15px}
+.results{display:none;margin-top:28px}
+.results h3{margin-bottom:16px;font-size:20px}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.clip{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.clip video{width:100%;aspect-ratio:9/16;background:#000;display:block}
+.clip .meta{padding:14px}
+.clip .hook{font-weight:700;font-size:15px;line-height:1.35;min-height:40px}
+.clip .sub{color:var(--muted);font-size:13px;margin:6px 0 12px}
+.score{display:inline-block;background:rgba(46,230,168,.14);color:var(--good);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.clip .btn{width:100%;text-align:center;padding:11px}
+section{padding:52px 0 8px}
+section h2{text-align:center;font-size:32px;letter-spacing:-.8px;margin-bottom:10px}
+section .lede{text-align:center;color:var(--muted);max-width:620px;margin:0 auto 34px}
+.steps,.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:800px){.steps,.tiers{grid-template-columns:1fr}}
+.step,.tier{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px}
+.step .n{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px}
+.step p,.tier li{color:var(--muted)}
+.tier{position:relative}
+.tier.pop{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 18px 44px rgba(124,92,255,.22)}
+.tier .tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-size:12px;font-weight:800;padding:4px 14px;border-radius:999px;white-space:nowrap}
+.tier h3{font-size:19px}
+.price{font-size:40px;font-weight:800;margin:10px 0 2px}
+.price small{font-size:15px;color:var(--muted);font-weight:500}
+.tier ul{list-style:none;margin:16px 0 22px}
+.tier li{padding:6px 0 6px 26px;position:relative}
+.tier li::before{content:"✓";position:absolute;left:0;color:var(--good);font-weight:800}
+.tier .btn{width:100%;text-align:center}
+.faq details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px}
+.faq summary{font-weight:700;cursor:pointer}
+.faq p{color:var(--muted);margin-top:10px}
+footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.legal{font-size:13px;color:var(--muted);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo">Clip<span>forge</span></div>
+  <div class="links"><a href="#studio">Studio</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+</nav>
+
+<header class="hero">
+  <h1>Long video in.<br><em>Viral clips out.</em></h1>
+  <p>Upload a podcast, stream, or any long video. Clipforge AI finds the best moments, crops them vertical, adds captions, and gives you ready-to-post clips for TikTok, Reels, and Shorts — automatically.</p>
+  <div class="badges"><span class="badge">⚡ Fully automatic</span><span class="badge">🎬 9:16 + captions</span><span class="badge">🆓 3 free clips</span><span class="badge">💳 Secure checkout by Polar</span></div>
+</header>
+
+<main class="card studio" id="studio">
+  <h2>Clip Studio</h2>
+  <p class="sub">Enter your email, upload your video, hit Generate. The AI does everything — you just download your clips.</p>
+
+  <label for="email">Your email</label>
+  <div class="row">
+    <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+    <button class="btn ghost" id="checkPlan" type="button">Check my plan</button>
+  </div>
+  <div class="planbar" id="planbar"></div>
+
+  <label>Your long video</label>
+  <div class="drop" id="drop">
+    <span class="big-icon">🎥</span>
+    <b>Drop your video here</b> or click to browse<br>
+    <small>MP4, MOV, MKV, WebM or M4V · up to 500MB · podcasts &amp; streams work best</small>
+  </div>
+  <input type="file" id="file" accept="video/*,.mkv,.m4v" hidden>
+  <div class="fileinfo" id="fileinfo"></div>
+
+  <div class="grid2">
+    <div>
+      <label for="clipCount">How many clips?</label>
+      <select id="clipCount"></select>
+    </div>
+    <div>
+      <label>Output</label>
+      <input type="email" id="outputInfo" value="Free: 720p + watermark" readonly tabindex="-1">
+    </div>
+  </div>
+
+  <button class="btn big" id="generate" type="button">✨ Generate my clips</button>
+  <p class="legal">Only upload content you own or have permission to clip. By generating, you confirm you have the rights to this video.</p>
+
+  <div class="error" id="error"></div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="status" id="status">Queued…</div>
+  </div>
+
+  <div class="results" id="results">
+    <h3>🎉 Your clips are ready</h3>
+    <div class="clips" id="clips"></div>
+    <p class="legal">Download your clips soon — job files are cleaned up after 24 hours.</p>
+  </div>
+</main>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="lede">No editing timeline, no manual work, no waiting on anyone. The built-in AI handles the whole job.</p>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Upload</h3><p>Drop in a podcast episode, stream VOD, interview, or lecture. Your email links the job to your plan and credits.</p></div>
+    <div class="step"><div class="n">2</div><h3>AI clips it</h3><p>Clipforge transcribes the audio, scores every moment for hook strength, then renders vertical 9:16 clips with burned-in captions.</p></div>
+    <div class="step"><div class="n">3</div><h3>Download &amp; post</h3><p>Preview each clip in your browser and download the ones you love, ready for TikTok, Reels, and YouTube Shorts.</p></div>
+  </div>
+</section>
+
+<section id="pricing">
+  <h2>Pricing</h2>
+  <p class="lede">Start free. Upgrade when the clips start paying for themselves. Payments are handled securely by Polar — use the same email at checkout as in the studio so your credits unlock automatically.</p>
+  <div class="tiers">
+    <div class="tier">
+      <h3>Free</h3><div class="price">$0<small>/month</small></div>
+      <ul><li>3 clips / month</li><li>720p exports</li><li>Clipforge watermark</li><li>AI moment detection</li><li>Auto captions</li></ul>
+      <a class="btn ghost" href="#studio">Start free</a>
+    </div>
+    <div class="tier pop">
+      <div class="tag">MOST POPULAR</div>
+      <h3>Creator</h3><div class="price">$9<small>/month</small></div>
+      <ul><li>30 clips / month</li><li>1080p exports</li><li>No watermark</li><li>AI hook scoring</li><li>Auto captions</li></ul>
+      <a class="btn" href="https://buy.polar.sh/polar_cl_FjmysHANraqvj2c14Iz9SqGRWMlaarjgUEIzj1VuazW" target="_blank" rel="noopener">Upgrade to Creator</a>
+    </div>
+    <div class="tier">
+      <h3>Pro</h3><div class="price">$19<small>/month</small></div>
+      <ul><li>100 clips / month</li><li>1080p exports</li><li>No watermark</li><li>Priority processing</li><li>Built for high-volume clippers</li></ul>
+      <a class="btn ghost" href="https://buy.polar.sh/polar_cl_RhHhAXSaTb5RQumlSkYBTuQ322tQjoYOZrfZj0Z2jnx" target="_blank" rel="noopener">Upgrade to Pro</a>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="faq">
+  <h2>FAQ</h2>
+  <p class="lede"></p>
+  <details><summary>How long does it take?</summary><p>Usually a few minutes for a typical podcast or stream. You'll see live progress in the studio, and Pro jobs jump the queue.</p></details>
+  <details><summary>How do paid plans unlock?</summary><p>Check out with the same email you use in the studio. Clipforge verifies your Polar subscription automatically when you check your plan or generate clips — no codes, no waiting.</p></details>
+  <details><summary>What videos work best?</summary><p>Talking content: podcasts, interviews, streams, coaching calls, lectures. Clear speech gives the AI the strongest hooks to find. Only clip content you own or have permission to use.</p></details>
+  <details><summary>What happens to my uploaded video?</summary><p>Your source upload is deleted as soon as processing finishes. Finished clips stay available for download for 24 hours, then they're cleaned up too.</p></details>
+  <details><summary>Can I cancel anytime?</summary><p>Yes. Subscriptions are managed through Polar, and you keep your plan until the end of the billing period.</p></details>
+</section>
+
+<footer>
+  <div><b>Clipforge</b> — long videos in, viral clips out.</div>
+  <div>Payments by Polar · Built for creators &amp; clippers</div>
+</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const emailEl=$('email'), fileEl=$('file'), drop=$('drop'), clipCountEl=$('clipCount');
+let selectedFile=null, planInfo=null, pollTimer=null;
+
+function setClipOptions(max){
+  const prev=parseInt(clipCountEl.value||'3',10);
+  clipCountEl.innerHTML='';
+  const cap=Math.max(1,Math.min(max||3,20));
+  for(let i=1;i<=cap;i++){
+    const o=document.createElement('option');o.value=i;
+    o.textContent=i+(i===1?' clip':' clips');clipCountEl.appendChild(o);
+  }
+  clipCountEl.value=Math.min(prev,cap);
+}
+setClipOptions(3);
+
+function showError(msg){const e=$('error');e.textContent=msg;e.style.display=msg?'block':'none';}
+
+async function checkPlan(){
+  const email=emailEl.value.trim();
+  if(!email){showError('Enter your email first so we can load your plan and credits.');return null;}
+  showError('');
+  $('checkPlan').disabled=true;$('checkPlan').textContent='Checking…';
+  try{
+    const r=await fetch('/api/plan-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Could not check your plan.');
+    planInfo=data;
+    const bar=$('planbar');bar.style.display='block';
+    bar.innerHTML='';
+    const b=document.createElement('b');b.textContent=data.plan_name+' plan';
+    bar.append(b,document.createTextNode(' · '+data.credits_remaining+' of '+data.monthly_clips+' clip credits left this month · '+data.resolution+(data.watermark?' · watermark':' · no watermark')+' '));
+    const note=document.createElement('span');note.className='note';note.textContent=data.note;bar.appendChild(note);
+    if(data.plan==='free'){
+      bar.append(document.createTextNode(' '));
+      const a=document.createElement('a');a.href=data.checkouts.creator;a.target='_blank';a.rel='noopener';a.textContent='Upgrade to Creator →';bar.appendChild(a);
+    }
+    $('outputInfo').value=data.plan_name+': '+data.resolution+(data.watermark?' + watermark':' · no watermark');
+    setClipOptions(Math.max(1,data.credits_remaining));
+    return data;
+  }catch(err){showError(err.message);return null;}
+  finally{$('checkPlan').disabled=false;$('checkPlan').textContent='Check my plan';}
+}
+$('checkPlan').addEventListener('click',checkPlan);
+emailEl.addEventListener('blur',()=>{if(emailEl.value.trim())checkPlan();});
+
+function setFile(f){
+  selectedFile=f;
+  const info=$('fileinfo');
+  if(f){info.style.display='block';info.textContent='✓ '+f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';}
+  else info.style.display='none';
+}
+drop.addEventListener('click',()=>fileEl.click());
+fileEl.addEventListener('change',()=>setFile(fileEl.files[0]||null));
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]||null));
+
+function renderClips(clips){
+  const box=$('clips');box.innerHTML='';
+  clips.forEach((clip,i)=>{
+    const card=document.createElement('div');card.className='clip';
+    const video=document.createElement('video');
+    video.controls=true;video.playsInline=true;video.preload='metadata';video.src=clip.preview_url;
+    const meta=document.createElement('div');meta.className='meta';
+    const hook=document.createElement('div');hook.className='hook';hook.textContent=clip.hook||('Clip '+(i+1));
+    const sub=document.createElement('div');sub.className='sub';
+    const score=document.createElement('span');score.className='score';score.textContent='Hook score '+Math.round(clip.score||0);
+    sub.append(score,document.createTextNode('  ·  '+Math.round(clip.duration||0)+'s'));
+    const dl=document.createElement('a');dl.className='btn';dl.href=clip.download_url;dl.textContent='⬇ Download clip '+(i+1);
+    meta.append(hook,sub,dl);card.append(video,meta);box.appendChild(card);
+  });
+  $('results').style.display='block';
+  $('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function poll(jobId){
+  try{
+    const r=await fetch('/api/jobs/'+jobId);
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Lost track of this job.');
+    $('barFill').style.width=(data.progress||0)+'%';
+    $('status').textContent=data.message||data.status;
+    if(data.status==='done'){
+      clearInterval(pollTimer);
+      $('generate').disabled=false;$('generate').textContent='✨ Generate more clips';
+      renderClips(data.clips||[]);
+      checkPlan();
+    }else if(data.status==='error'||data.status==='expired'){
+      clearInterval(pollTimer);
+      $('generate').disabled=false;$('generate').textContent='✨ Generate my clips';
+      showError(data.message||'Something went wrong. Your credits were refunded.');
+      checkPlan();
+    }
+  }catch(err){
+    clearInterval(pollTimer);
+    $('generate').disabled=false;
+    showError(err.message);
+  }
+}
+
+$('generate').addEventListener('click',async()=>{
+  showError('');
+  const email=emailEl.value.trim();
+  if(!email){showError('Enter your email so your clips and credits attach to your plan.');emailEl.focus();return;}
+  if(!selectedFile){showError('Choose a video file first.');return;}
+  if(selectedFile.size>500*1048576){showError('That video is over 500MB. Trim or compress it and try again.');return;}
+  $('generate').disabled=true;$('generate').textContent='Uploading…';
+  $('results').style.display='none';
+  $('progressWrap').style.display='block';
+  $('barFill').style.width='5%';$('status').textContent='Uploading your video…';
+  const form=new FormData();
+  form.append('email',email);
+  form.append('clip_count',clipCountEl.value);
+  form.append('file',selectedFile);
+  try{
+    const r=await fetch('/api/jobs',{method:'POST',body:form});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Upload failed. Please try again.');
+    $('generate').textContent='AI is working…';
+    $('status').textContent='Queued — the AI is on it.';
+    clearInterval(pollTimer);
+    pollTimer=setInterval(()=>poll(data.job_id),2000);
+    poll(data.job_id);
+  }catch(err){
+    $('generate').disabled=false;$('generate').textContent='✨ Generate my clips';
+    $('progressWrap').style.display='none';
+    showError(err.message);
+  }
+});
+</script>
+</body>
+</html>
