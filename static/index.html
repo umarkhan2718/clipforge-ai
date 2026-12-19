@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clipforge — Turn long videos into viral clips with AI</title>
-<meta name="description" content="Upload a podcast, stream or long video. Clipforge AI finds the best moments and renders vertical, captioned clips you can download instantly.">
+<meta name="description" content="Upload a podcast, stream or long video. Clipforge AI finds the best moments and renders vertical clips with animated word-by-word captions you can download instantly.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clipforge">
+<meta property="og:title" content="Clipforge — Turn long videos into viral clips with AI">
+<meta property="og:description" content="Upload a podcast or stream. AI finds the best moments and renders vertical, captioned clips for TikTok, Reels and Shorts. 3 free clips, no card.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Clipforge — Long video in. Viral clips out.">
+<meta name="twitter:description" content="AI finds the best moments in your long video and renders vertical clips with animated captions. Start with 3 free clips.">
+<meta name="theme-color" content="#0a0a12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2300d4ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#0a0a12;--surface:#14141f;--surface2:#1b1b2a;--border:#26263a;--text:#f2f2f8;--muted:#9a9ab0;--accent:#7c5cff;--accent2:#00d4ff;--good:#2ee6a8;--bad:#ff6b81;--radius:16px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -83,6 +92,40 @@ section .lede{text-align:center;color:var(--muted);max-width:620px;margin:0 auto
 .faq p{color:var(--muted);margin-top:10px}
 footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .legal{font-size:13px;color:var(--muted);margin-top:14px;text-align:center}
+input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:13px 14px;font-size:16px}
+input[type=text]:disabled{opacity:.45}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.styles{grid-template-columns:1fr}}
+.style-chip{background:#10101c;border:2px solid var(--border);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;color:#fff;font-weight:800;font-size:17px;line-height:1.3}
+.style-chip small{display:block;margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.style-chip.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.style-chip.locked{opacity:.55}
+.style-chip .hl{display:inline-block;padding:0 4px;border-radius:4px}
+.chip-yellow .hl{color:#ffd400;transform:scale(1.12)}
+.chip-white{color:#b8b8b8}.chip-white .hl{color:#fff;transform:scale(1.12)}
+.chip-neon .hl{color:#00ff88;transform:scale(1.12)}
+.stages{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stage{border:1px solid var(--border);border-radius:999px;padding:5px 13px;font-size:13px;color:var(--muted)}
+.stage.active{color:#fff;border-color:var(--accent);background:rgba(124,92,255,.18)}
+.stage.done{color:var(--good);border-color:rgba(46,230,168,.4)}
+.results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.results-head h3{margin:0}
+.beforeafter{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.ba-wide{width:min(420px,90vw);aspect-ratio:16/9;border-radius:14px;border:1px solid var(--border);background:linear-gradient(135deg,#1a1a2e,#0f3460 60%,#533483);display:flex;align-items:flex-end;padding:14px;color:#cfd2ff;font-size:13px}
+.ba-arrow{font-size:30px;color:var(--accent2)}
+.ba-phone{width:190px;aspect-ratio:9/16;border-radius:22px;border:2px solid var(--border);background:linear-gradient(160deg,#16213e,#0f3460 55%,#533483);display:flex;flex-direction:column;justify-content:space-between;padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.ba-phone .wm{align-self:flex-end;font-size:12px;font-weight:700;color:rgba(255,255,255,.75)}
+.ba-phone .cap{text-align:center;font-weight:800;font-size:19px;line-height:1.35;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}
+.ba-phone .cap .hl{color:#ffd400}
+.ba-label{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);max-width:640px;width:calc(100vw - 40px);padding:28px;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{margin:16px 0 6px}dialog h3:first-child{margin-top:0}
+dialog p,dialog li{color:var(--muted);font-size:15px}
+dialog ul{margin-left:20px}
+footer .flinks a{color:var(--muted);margin-left:16px;cursor:pointer}
+footer .flinks a:hover{color:var(--text)}
 </style>
 </head>
 <body>
@@ -95,7 +138,7 @@ footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;co
 <header class="hero">
   <h1>Long video in.<br><em>Viral clips out.</em></h1>
   <p>Upload a podcast, stream, or any long video. Clipforge AI finds the best moments, crops them vertical, adds captions, and gives you ready-to-post clips for TikTok, Reels, and Shorts — automatically.</p>
-  <div class="badges"><span class="badge">⚡ Fully automatic</span><span class="badge">🎬 9:16 + captions</span><span class="badge">🆓 3 free clips</span><span class="badge">💳 Secure checkout by Polar</span></div>
+  <div class="badges"><span class="badge">⚡ Fully automatic</span><span class="badge">🎬 9:16 + animated captions</span><span class="badge">🆓 3 free clips</span><span class="badge">💳 Secure checkout by Polar</span></div>
 </header>
 
 <main class="card studio" id="studio">
@@ -125,9 +168,21 @@ footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;co
     </div>
     <div>
       <label>Output</label>
-      <input type="email" id="outputInfo" value="Free: 720p + watermark" readonly tabindex="-1">
+      <input type="text" id="outputInfo" value="Free: 720p + watermark" readonly tabindex="-1">
     </div>
   </div>
+
+  <label>Caption style</label>
+  <div class="styles" id="styles">
+    <button type="button" class="style-chip chip-yellow sel" data-style="bold_yellow">The first <span class="hl">3 seconds</span> decide everything<small>Bold Yellow · all plans</small></button>
+    <button type="button" class="style-chip chip-white locked" data-style="clean_white">The first <span class="hl">3 seconds</span> decide everything<small>Clean White · Creator+</small></button>
+    <button type="button" class="style-chip chip-neon locked" data-style="neon_green">The first <span class="hl">3 seconds</span> decide everything<small>Neon Green · Creator+</small></button>
+  </div>
+  <p class="hint" id="styleHint">Animated word-by-word captions on every plan. Creator and Pro unlock all styles.</p>
+
+  <label for="brandText">Brand overlay <span style="color:var(--muted);font-weight:500">(Pro)</span></label>
+  <input type="text" id="brandText" maxlength="30" placeholder="@yourhandle" disabled>
+  <p class="hint" id="brandHint">Pro clips can carry your own handle instead of a watermark. <a href="#pricing">See Pro →</a></p>
 
   <button class="btn big" id="generate" type="button">✨ Generate my clips</button>
   <p class="legal">Only upload content you own or have permission to clip. By generating, you confirm you have the rights to this video.</p>
@@ -137,21 +192,40 @@ footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;co
   <div class="progress-wrap" id="progressWrap">
     <div class="bar"><i id="barFill"></i></div>
     <div class="status" id="status">Queued…</div>
+    <div class="stages" id="stages">
+      <span class="stage" data-stage="transcribing">🎙 Transcribing</span>
+      <span class="stage" data-stage="scoring">🤖 Finding best moments</span>
+      <span class="stage" data-stage="rendering">🎬 Rendering clips</span>
+      <span class="stage" data-stage="done">✅ Done</span>
+    </div>
   </div>
 
   <div class="results" id="results">
-    <h3>🎉 Your clips are ready</h3>
+    <div class="results-head">
+      <h3>🎉 Your clips are ready</h3>
+      <span id="bulkWrap"></span>
+    </div>
     <div class="clips" id="clips"></div>
     <p class="legal">Download your clips soon — job files are cleaned up after 24 hours.</p>
   </div>
 </main>
+
+<section id="sample">
+  <h2>See the transformation</h2>
+  <p class="lede">One long recording becomes scroll-stopping vertical clips with word-by-word animated captions.</p>
+  <div class="beforeafter">
+    <div><div class="ba-wide">▶ podcast-episode-42.mp4 · 58:12</div><div class="ba-label">Your long video</div></div>
+    <div class="ba-arrow">➜</div>
+    <div><div class="ba-phone"><span class="wm">Clipforge</span><div class="cap">Here is the <span class="hl">secret</span> nobody tells you…</div><div></div></div><div class="ba-label">Vertical clip · animated captions · hook-scored</div></div>
+  </div>
+</section>
 
 <section id="how">
   <h2>How it works</h2>
   <p class="lede">No editing timeline, no manual work, no waiting on anyone. The built-in AI handles the whole job.</p>
   <div class="steps">
     <div class="step"><div class="n">1</div><h3>Upload</h3><p>Drop in a podcast episode, stream VOD, interview, or lecture. Your email links the job to your plan and credits.</p></div>
-    <div class="step"><div class="n">2</div><h3>AI clips it</h3><p>Clipforge transcribes the audio, scores every moment for hook strength, then renders vertical 9:16 clips with burned-in captions.</p></div>
+    <div class="step"><div class="n">2</div><h3>AI clips it</h3><p>Clipforge transcribes the audio, scores every moment for hook strength, then renders vertical 9:16 clips with animated word-by-word captions.</p></div>
     <div class="step"><div class="n">3</div><h3>Download &amp; post</h3><p>Preview each clip in your browser and download the ones you love, ready for TikTok, Reels, and YouTube Shorts.</p></div>
   </div>
 </section>
@@ -162,18 +236,18 @@ footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;co
   <div class="tiers">
     <div class="tier">
       <h3>Free</h3><div class="price">$0<small>/month</small></div>
-      <ul><li>3 clips / month</li><li>720p exports</li><li>Clipforge watermark</li><li>AI moment detection</li><li>Auto captions</li></ul>
+      <ul><li>3 clips / month</li><li>720p exports</li><li>Clipforge watermark</li><li>AI moment detection</li><li>Animated captions (Bold Yellow)</li></ul>
       <a class="btn ghost" href="#studio">Start free</a>
     </div>
     <div class="tier pop">
       <div class="tag">MOST POPULAR</div>
       <h3>Creator</h3><div class="price">$9<small>/month</small></div>
-      <ul><li>30 clips / month</li><li>1080p exports</li><li>No watermark</li><li>AI hook scoring</li><li>Auto captions</li></ul>
+      <ul><li>30 clips / month</li><li>1080p exports</li><li>No watermark</li><li>AI hook scoring</li><li>All 3 animated caption styles</li></ul>
       <a class="btn" href="https://buy.polar.sh/polar_cl_FjmysHANraqvj2c14Iz9SqGRWMlaarjgUEIzj1VuazW" target="_blank" rel="noopener">Upgrade to Creator</a>
     </div>
     <div class="tier">
       <h3>Pro</h3><div class="price">$19<small>/month</small></div>
-      <ul><li>100 clips / month</li><li>1080p exports</li><li>No watermark</li><li>Priority processing</li><li>Built for high-volume clippers</li></ul>
+      <ul><li>100 clips / month</li><li>1080p exports</li><li>No watermark + your brand overlay</li><li>Priority processing</li><li>Bulk download (all clips as .zip)</li><li>All 3 animated caption styles</li></ul>
       <a class="btn ghost" href="https://buy.polar.sh/polar_cl_RhHhAXSaTb5RQumlSkYBTuQ322tQjoYOZrfZj0Z2jnx" target="_blank" rel="noopener">Upgrade to Pro</a>
     </div>
   </div>
@@ -186,19 +260,85 @@ footer{border-top:1px solid var(--border);margin-top:60px;padding:30px 0 44px;co
   <details><summary>How do paid plans unlock?</summary><p>Check out with the same email you use in the studio. Clipforge verifies your Polar subscription automatically when you check your plan or generate clips — no codes, no waiting.</p></details>
   <details><summary>What videos work best?</summary><p>Talking content: podcasts, interviews, streams, coaching calls, lectures. Clear speech gives the AI the strongest hooks to find. Only clip content you own or have permission to use.</p></details>
   <details><summary>What happens to my uploaded video?</summary><p>Your source upload is deleted as soon as processing finishes. Finished clips stay available for download for 24 hours, then they're cleaned up too.</p></details>
+  <details><summary>What caption styles are there?</summary><p>Every clip gets animated word-by-word captions. Free includes Bold Yellow; Creator and Pro unlock Clean White and Neon Green too. Pro can also stamp your own @handle on clips and download everything as one zip.</p></details>
   <details><summary>Can I cancel anytime?</summary><p>Yes. Subscriptions are managed through Polar, and you keep your plan until the end of the billing period.</p></details>
 </section>
 
 <footer>
   <div><b>Clipforge</b> — long videos in, viral clips out.</div>
-  <div>Payments by Polar · Built for creators &amp; clippers</div>
+  <div class="flinks">Payments &amp; billing by Polar · Built for creators &amp; clippers
+    <a id="openTerms">Terms</a><a id="openPrivacy">Privacy</a></div>
 </footer>
+<dialog id="legal">
+  <h3>Terms of use</h3>
+  <ul>
+    <li>Only upload videos you own or have permission to clip. You keep all rights to your content and your clips.</li>
+    <li>Free includes 3 clips/month at 720p with a Clipforge watermark. Creator ($9/month) includes 30 clips/month at 1080p, no watermark, all caption styles. Pro ($19/month) includes 100 clips/month, priority processing, brand overlay, and bulk zip download.</li>
+    <li>Subscriptions are sold and billed by Polar. Cancel anytime through Polar; your plan stays active until the end of the billing period. Refund requests are handled through Polar under its buyer terms.</li>
+    <li>Clip credits reset monthly and do not roll over. Don't abuse the service (spam, scraping, or clipping content you have no rights to) — accounts may be limited.</li>
+  </ul>
+  <h3>Privacy</h3>
+  <ul>
+    <li>Your email is used only to link jobs to your plan and credits, and to verify your subscription with Polar.</li>
+    <li>Your source upload is deleted as soon as processing finishes. Finished clips are kept for download for 24 hours, then deleted.</li>
+    <li>Audio is sent to our AI transcription provider to generate captions and find clip moments. We don't sell your data or use your videos for advertising.</li>
+    <li>Billing details are handled by Polar; Clipforge never sees your card number.</li>
+  </ul>
+  <p style="margin-top:18px"><button class="btn ghost" id="closeLegal" type="button">Close</button></p>
+</dialog>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 const emailEl=$('email'), fileEl=$('file'), drop=$('drop'), clipCountEl=$('clipCount');
 let selectedFile=null, planInfo=null, pollTimer=null;
+let captionStyle='bold_yellow', jobRunning=false;
+
+// Remember email between visits.
+try{const saved=localStorage.getItem('clipforge_email');if(saved)emailEl.value=saved;}catch(e){}
+function saveEmail(){try{localStorage.setItem('clipforge_email',emailEl.value.trim());}catch(e){}}
+
+// Caption style picker (server enforces plan gating too).
+function refreshStyleLocks(){
+  const allowed=(planInfo&&planInfo.caption_styles)||['bold_yellow'];
+  document.querySelectorAll('.style-chip').forEach(chip=>{
+    const ok=allowed.includes(chip.dataset.style);
+    chip.classList.toggle('locked',!ok);
+    chip.classList.toggle('sel',chip.dataset.style===captionStyle);
+  });
+  if(!allowed.includes(captionStyle)){captionStyle='bold_yellow';refreshStyleLocks();}
+}
+document.querySelectorAll('.style-chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const allowed=(planInfo&&planInfo.caption_styles)||['bold_yellow'];
+    if(!allowed.includes(chip.dataset.style)){
+      showError('That caption style is a Creator feature. Upgrade to unlock all 3 styles — Bold Yellow stays free.');
+      return;
+    }
+    showError('');captionStyle=chip.dataset.style;refreshStyleLocks();
+  });
+});
+function refreshBrand(){
+  const pro=!!(planInfo&&planInfo.brand_kit);
+  $('brandText').disabled=!pro;
+  $('brandHint').innerHTML=pro
+    ? 'This handle is stamped on your clips instead of a watermark. Leave blank for clean clips.'
+    : 'Pro clips can carry your own handle instead of a watermark. <a href="#pricing">See Pro →</a>';
+}
+// Terms/Privacy modal.
+const legal=$('legal');
+$('openTerms').addEventListener('click',()=>legal.showModal());
+$('openPrivacy').addEventListener('click',()=>legal.showModal());
+$('closeLegal').addEventListener('click',()=>legal.close());
+legal.addEventListener('click',e=>{if(e.target===legal)legal.close();});
+
+async function fetchJson(url,opts){
+  const r=await fetch(url,opts);
+  let data=null;
+  try{data=await r.json();}catch(e){}
+  if(!r.ok)throw new Error((data&&data.error)||'The server is waking up or busy — wait a few seconds and try again.');
+  return data;
+}
 
 function setClipOptions(max){
   const prev=parseInt(clipCountEl.value||'3',10);
@@ -220,10 +360,8 @@ async function checkPlan(){
   showError('');
   $('checkPlan').disabled=true;$('checkPlan').textContent='Checking…';
   try{
-    const r=await fetch('/api/plan-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
-    const data=await r.json();
-    if(!r.ok) throw new Error(data.error||'Could not check your plan.');
-    planInfo=data;
+    const data=await fetchJson('/api/plan-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    planInfo=data;saveEmail();refreshStyleLocks();refreshBrand();
     const bar=$('planbar');bar.style.display='block';
     bar.innerHTML='';
     const b=document.createElement('b');b.textContent=data.plan_name+' plan';
@@ -240,6 +378,7 @@ async function checkPlan(){
   finally{$('checkPlan').disabled=false;$('checkPlan').textContent='Check my plan';}
 }
 $('checkPlan').addEventListener('click',checkPlan);
+if(emailEl.value.trim())checkPlan();
 emailEl.addEventListener('blur',()=>{if(emailEl.value.trim())checkPlan();});
 
 function setFile(f){
@@ -254,7 +393,17 @@ fileEl.addEventListener('change',()=>setFile(fileEl.files[0]||null));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]||null));
 
-function renderClips(clips){
+function renderClips(clips,job){
+  const bulk=$('bulkWrap');bulk.innerHTML='';
+  if(job&&job.download_all_url&&clips.length>1){
+    if(job.bulk_download){
+      const a=document.createElement('a');a.className='btn';a.href=job.download_all_url;
+      a.textContent='⬇ Download all (.zip)';bulk.appendChild(a);
+    }else{
+      const a=document.createElement('a');a.className='btn ghost';a.href='#pricing';
+      a.textContent='🔒 Download all (.zip) — Pro';bulk.appendChild(a);
+    }
+  }
   const box=$('clips');box.innerHTML='';
   clips.forEach((clip,i)=>{
     const card=document.createElement('div');card.className='clip';
@@ -274,30 +423,40 @@ function renderClips(clips){
 
 async function poll(jobId){
   try{
-    const r=await fetch('/api/jobs/'+jobId);
-    const data=await r.json();
-    if(!r.ok) throw new Error(data.error||'Lost track of this job.');
+    const data=await fetchJson('/api/jobs/'+jobId);
     $('barFill').style.width=(data.progress||0)+'%';
     $('status').textContent=data.message||data.status;
+    const order=['transcribing','scoring','rendering','done'];
+    const cur=order.indexOf(data.stage);
+    document.querySelectorAll('.stage').forEach(el=>{
+      const i=order.indexOf(el.dataset.stage);
+      el.classList.toggle('active',i===cur&&data.status!=='done');
+      el.classList.toggle('done',data.status==='done'||(cur>-1&&i<cur));
+    });
     if(data.status==='done'){
-      clearInterval(pollTimer);
+      clearInterval(pollTimer);jobRunning=false;
       $('generate').disabled=false;$('generate').textContent='✨ Generate more clips';
-      renderClips(data.clips||[]);
+      renderClips(data.clips||[],data);
       checkPlan();
     }else if(data.status==='error'||data.status==='expired'){
-      clearInterval(pollTimer);
+      clearInterval(pollTimer);jobRunning=false;
       $('generate').disabled=false;$('generate').textContent='✨ Generate my clips';
       showError(data.message||'Something went wrong. Your credits were refunded.');
       checkPlan();
     }
   }catch(err){
-    clearInterval(pollTimer);
-    $('generate').disabled=false;
-    showError(err.message);
+    // Transient wake-up/network errors: keep polling a few times.
+    poll.errors=(poll.errors||0)+1;
+    if(poll.errors>8){
+      clearInterval(pollTimer);jobRunning=false;
+      $('generate').disabled=false;
+      showError(err.message+' Your job may still finish — check your plan credits before retrying.');
+    }
   }
 }
 
 $('generate').addEventListener('click',async()=>{
+  if(jobRunning)return;
   showError('');
   const email=emailEl.value.trim();
   if(!email){showError('Enter your email so your clips and credits attach to your plan.');emailEl.focus();return;}
@@ -308,19 +467,22 @@ $('generate').addEventListener('click',async()=>{
   $('progressWrap').style.display='block';
   $('barFill').style.width='5%';$('status').textContent='Uploading your video…';
   const form=new FormData();
+  saveEmail();
   form.append('email',email);
   form.append('clip_count',clipCountEl.value);
+  form.append('caption_style',captionStyle);
+  if(planInfo&&planInfo.brand_kit)form.append('brand_text',$('brandText').value.trim());
   form.append('file',selectedFile);
   try{
-    const r=await fetch('/api/jobs',{method:'POST',body:form});
-    const data=await r.json();
-    if(!r.ok) throw new Error(data.error||'Upload failed. Please try again.');
+    const data=await fetchJson('/api/jobs',{method:'POST',body:form});
+    jobRunning=true;poll.errors=0;
     $('generate').textContent='AI is working…';
     $('status').textContent='Queued — the AI is on it.';
     clearInterval(pollTimer);
     pollTimer=setInterval(()=>poll(data.job_id),2000);
     poll(data.job_id);
   }catch(err){
+    jobRunning=false;
     $('generate').disabled=false;$('generate').textContent='✨ Generate my clips';
     $('progressWrap').style.display='none';
     showError(err.message);
