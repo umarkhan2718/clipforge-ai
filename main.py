@@ -8,6 +8,8 @@ Env vars:
   GROQ_API_KEY              Groq key for Whisper transcription + LLM scoring
   POLAR_ACCESS_TOKEN        Polar organization access token (plan checks)
   CLIPFORGE_TEST_TRANSCRIPT Path to transcript JSON (local testing only)
+  CLIPFORGE_TEST_PLAN       Force a plan for local tests; only honoured
+                            when CLIPFORGE_TEST_TRANSCRIPT is also set
   DATA_DIR                  Where jobs/SQLite live (default ./data)
   MAX_UPLOAD_MB             Upload cap in MB (default 500)
   JOB_TTL_HOURS             Hours before job files expire (default 24)
@@ -21,6 +23,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import zipfile
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,13 +45,20 @@ MAX_DURATION_SECONDS = 3 * 3600
 ALLOWED_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+ALL_CAPTION_STYLES = ["bold_yellow", "clean_white", "neon_green"]
 PLANS = {
     "free": {"name": "Free", "monthly_clips": 3, "watermark": True,
-             "width": 720, "height": 1280, "price": 0, "priority": 0},
+             "width": 720, "height": 1280, "price": 0, "priority": 0,
+             "caption_styles": ["bold_yellow"], "bulk_download": False,
+             "brand_kit": False},
     "creator": {"name": "Creator", "monthly_clips": 30, "watermark": False,
-                "width": 1080, "height": 1920, "price": 9, "priority": 1},
+                "width": 1080, "height": 1920, "price": 9, "priority": 1,
+                "caption_styles": ALL_CAPTION_STYLES,
+                "bulk_download": False, "brand_kit": False},
     "pro": {"name": "Pro", "monthly_clips": 100, "watermark": False,
-            "width": 1080, "height": 1920, "price": 19, "priority": 2},
+            "width": 1080, "height": 1920, "price": 19, "priority": 2,
+            "caption_styles": ALL_CAPTION_STYLES,
+            "bulk_download": True, "brand_kit": True},
 }
 CHECKOUTS = {
     "creator": "https://buy.polar.sh/polar_cl_FjmysHANraqvj2c14Iz9SqGRWMlaarjgUEIzj1VuazW",
@@ -78,6 +88,13 @@ def init_db():
             progress INTEGER DEFAULT 0, message TEXT DEFAULT '',
             requested INTEGER DEFAULT 0, clips_json TEXT DEFAULT '[]',
             created_at REAL, expires_at REAL)""")
+        cols = {r["name"] for r in
+                conn.execute("PRAGMA table_info(jobs)").fetchall()}
+        for col, ddl in (("stage", "TEXT DEFAULT ''"),
+                         ("caption_style", "TEXT DEFAULT 'bold_yellow'"),
+                         ("brand_text", "TEXT DEFAULT ''")):
+            if col not in cols:
+                conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {ddl}")
 
 
 def current_month():
@@ -117,6 +134,10 @@ def _polar_get(path, token, params=None):
 
 def check_plan(email):
     """Return (plan_key, verified, note). Never fakes a paid plan."""
+    # Local testing only: never active in production (needs test transcript).
+    test_plan = os.environ.get("CLIPFORGE_TEST_PLAN", "")
+    if test_plan in PLANS and os.environ.get("CLIPFORGE_TEST_TRANSCRIPT"):
+        return test_plan, False, "Local test plan override."
     token = os.environ.get("POLAR_ACCESS_TOKEN", "")
     if not token:
         return "free", False, ("Plan verification is not configured on this "
@@ -174,7 +195,10 @@ def plan_payload(email):
             "credits_remaining": max(0, plan["monthly_clips"] - used),
             "watermark": plan["watermark"],
             "resolution": f"{plan['width']}x{plan['height']}",
-            "verified": verified, "note": note, "checkouts": CHECKOUTS}
+            "verified": verified, "note": note, "checkouts": CHECKOUTS,
+            "caption_styles": plan["caption_styles"],
+            "bulk_download": plan["bulk_download"],
+            "brand_kit": plan["brand_kit"]}
 
 
 # ----------------------------------------------------------------- jobs ----
@@ -232,12 +256,16 @@ def run_job(job_id):
                         "scoring": "AI is finding the best moments…",
                         "rendering": "Rendering your vertical clips…",
                         "done": "Done!"}
-            update_job(job_id, progress=pct, message=messages.get(stage, stage))
+            update_job(job_id, progress=pct, stage=stage,
+                       message=messages.get(stage, stage))
 
         clips = pipeline.process_video(
             source, job_dir / "clips", job["requested"],
             watermark=plan["watermark"], width=plan["width"],
-            height=plan["height"], progress=progress)
+            height=plan["height"], progress=progress,
+            caption_style=job.get("caption_style") or "bold_yellow",
+            overlay_text=(job.get("brand_text") or None)
+            if plan["brand_kit"] else None)
         # Refund credits for clips that could not be produced.
         if len(clips) < job["requested"]:
             adjust_usage(job["email"], -(job["requested"] - len(clips)))
@@ -315,6 +343,8 @@ def plan_check(body: PlanCheck):
 @app.post("/api/jobs")
 async def create_job(request: Request, email: str = Form(...),
                      clip_count: int = Form(3),
+                     caption_style: str = Form("bold_yellow"),
+                     brand_text: str = Form(""),
                      file: UploadFile = File(...)):
     email = email.strip().lower()
     if not EMAIL_RE.match(email):
@@ -331,7 +361,16 @@ async def create_job(request: Request, email: str = Form(...),
                                   or file.content_type == "application/octet-stream"):
         raise HTTPException(415, "That file does not look like a video.")
 
+    if caption_style not in ALL_CAPTION_STYLES:
+        raise HTTPException(422, "Unknown caption style.")
     payload = plan_payload(email)
+    plan = PLANS[payload["plan"]]
+    # Server-side feature gating (UI mirrors this): free keeps the default
+    # style; brand overlay is Pro-only.
+    if caption_style not in plan["caption_styles"]:
+        caption_style = "bold_yellow"
+    brand_text = (pipeline.sanitize_overlay(brand_text)
+                  if plan["brand_kit"] else "")
     if clip_count > payload["credits_remaining"]:
         raise HTTPException(
             403,
@@ -384,10 +423,12 @@ async def create_job(request: Request, email: str = Form(...),
     with _db_lock, db() as conn:
         conn.execute(
             """INSERT INTO jobs (id, email, plan, status, progress, message,
-               requested, created_at, expires_at)
-               VALUES (?, ?, ?, 'queued', 5, 'Queued…', ?, ?, ?)""",
+               requested, created_at, expires_at, stage, caption_style,
+               brand_text)
+               VALUES (?, ?, ?, 'queued', 5, 'Queued…', ?, ?, ?, 'queued',
+                       ?, ?)""",
             (job_id, email, payload["plan"], clip_count, now,
-             now + JOB_TTL_SECONDS))
+             now + JOB_TTL_SECONDS, caption_style, brand_text))
     adjust_usage(email, clip_count)  # reserve credits up front
 
     global _seq
@@ -397,6 +438,7 @@ async def create_job(request: Request, email: str = Form(...),
                        (-PLANS[payload["plan"]]["priority"], _seq, job_id))
         _queue_cond.notify()
     return {"job_id": job_id, "status": "queued", "plan": payload["plan"],
+            "caption_style": caption_style,
             "credits_remaining": payload["credits_remaining"] - clip_count}
 
 
@@ -412,10 +454,46 @@ def job_status(job_id: str):
         clips.append({**clip,
                       "preview_url": f"/api/jobs/{job_id}/clips/{clip['file']}?inline=1",
                       "download_url": f"/api/jobs/{job_id}/clips/{clip['file']}"})
+    plan = PLANS[job["plan"]]
     return {"job_id": job_id, "status": job["status"],
             "progress": job["progress"], "message": job["message"],
+            "stage": job.get("stage") or job["status"],
             "plan": job["plan"], "clips": clips,
+            "bulk_download": plan["bulk_download"],
+            "download_all_url": (f"/api/jobs/{job_id}/download-all"
+                                 if clips else None),
             "credits_remaining": plan_payload(job["email"])["credits_remaining"]}
+
+
+@app.get("/api/jobs/{job_id}/download-all")
+def download_all(job_id: str):
+    """Pro bulk export: all clips as one zip (stored, mp4s don't shrink)."""
+    if not re.fullmatch(r"[a-f0-9]{16}", job_id):
+        raise HTTPException(404, "Job not found.")
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found.")
+    if not PLANS[job["plan"]]["bulk_download"]:
+        raise HTTPException(
+            403, "Bulk download is a Pro feature. Upgrade to Pro to "
+                 "download all clips as one zip, or download clips "
+                 "individually.")
+    clips = json.loads(job["clips_json"] or "[]")
+    paths = [JOBS_DIR / job_id / "clips" / c["file"] for c in clips
+             if re.fullmatch(r"clip-\d{2}\.mp4", c.get("file", ""))]
+    paths = [p for p in paths if p.is_file()]
+    if not paths:
+        raise HTTPException(404, "No clips found or job expired.")
+    zip_path = JOBS_DIR / job_id / "clipforge-clips.zip"
+    if not zip_path.is_file():
+        tmp_zip = zip_path.with_suffix(".tmp")
+        with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_STORED) as zf:
+            for path in paths:
+                zf.write(path, arcname=f"clipforge-{path.name}")
+        tmp_zip.replace(zip_path)
+    return FileResponse(zip_path, media_type="application/zip",
+                        headers={"Content-Disposition":
+                                 'attachment; filename="clipforge-clips.zip"'})
 
 
 @app.get("/api/jobs/{job_id}/clips/{filename}")

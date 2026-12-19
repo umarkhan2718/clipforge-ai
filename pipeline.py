@@ -48,6 +48,8 @@ def extract_audio_chunks(video, workdir):
 
 
 def transcribe(video, api_key, workdir):
+    """Transcribe with segment + word timestamps (word data drives the
+    animated captions; segments alone still work via the SRT fallback)."""
     import requests
     segments = []
     for offset, chunk in extract_audio_chunks(video, workdir):
@@ -56,15 +58,23 @@ def transcribe(video, api_key, workdir):
                 f"{GROQ_BASE}/audio/transcriptions",
                 headers={"Authorization": f"Bearer {api_key}"},
                 files={"file": (chunk.name, fh, "audio/mpeg")},
-                data={"model": WHISPER_MODEL,
-                      "response_format": "verbose_json",
-                      "timestamp_granularities[]": "segment"},
+                data=[("model", WHISPER_MODEL),
+                      ("response_format", "verbose_json"),
+                      ("timestamp_granularities[]", "segment"),
+                      ("timestamp_granularities[]", "word")],
                 timeout=600)
         resp.raise_for_status()
-        for seg in resp.json().get("segments", []):
-            segments.append({"start": seg["start"] + offset,
-                             "end": seg["end"] + offset,
-                             "text": seg["text"].strip()})
+        payload = resp.json()
+        words = [{"word": w["word"].strip(),
+                  "start": w["start"] + offset,
+                  "end": w["end"] + offset}
+                 for w in payload.get("words", []) if w.get("word", "").strip()]
+        for seg in payload.get("segments", []):
+            start, end = seg["start"] + offset, seg["end"] + offset
+            segments.append({
+                "start": start, "end": end, "text": seg["text"].strip(),
+                "words": [w for w in words
+                          if w["end"] > start and w["start"] < end]})
     return segments
 
 
@@ -166,31 +176,149 @@ def _write_srt(segments, clip, path):
     Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 
+# Caption styles: ASS colours are &HAABBGGRR. "base" is the resting word
+# colour, "highlight" the currently-spoken word.
+CAPTION_STYLES = {
+    "bold_yellow": {"base": "&H00FFFFFF", "highlight": "&H0000D4FF"},
+    "clean_white": {"base": "&H00B8B8B8", "highlight": "&H00FFFFFF"},
+    "neon_green": {"base": "&H00FFFFFF", "highlight": "&H0088FF00"},
+}
+DEFAULT_CAPTION_STYLE = "bold_yellow"
+
+
+def _ass_time(seconds):
+    cs = int(round(max(seconds, 0) * 100))
+    h, cs = divmod(cs, 360000)
+    m, cs = divmod(cs, 6000)
+    s, cs = divmod(cs, 100)
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def _ass_escape(text):
+    return (text.replace("\\", "").replace("{", "(").replace("}", ")")
+            .replace("\n", " ").strip())
+
+
+def _clip_words(segments, clip):
+    """Word timings inside the clip, relative to clip start."""
+    words = []
+    for seg in segments:
+        for w in seg.get("words") or []:
+            if w["end"] <= clip["start"] or w["start"] >= clip["end"]:
+                continue
+            text = _ass_escape(str(w.get("word", "")))
+            if not text:
+                continue
+            start = max(w["start"], clip["start"]) - clip["start"]
+            end = min(w["end"], clip["end"]) - clip["start"]
+            words.append({"word": text, "start": start,
+                          "end": max(end, start + 0.08)})
+    return sorted(words, key=lambda w: w["start"])
+
+
+def _write_ass(segments, clip, path, style_key, width, height):
+    """Animated word-by-word captions: short word groups, spoken word
+    highlighted in colour and scaled up. Returns False if no word data."""
+    words = _clip_words(segments, clip)
+    if not words:
+        return False
+    style = CAPTION_STYLES.get(style_key, CAPTION_STYLES[DEFAULT_CAPTION_STYLE])
+    fontsize = 64 if width >= 1080 else 46
+    margin_v = 250 if width >= 1080 else 175
+    lines = [
+        "[Script Info]", "ScriptType: v4.00+",
+        f"PlayResX: {width}", f"PlayResY: {height}",
+        "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+        "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+        "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding",
+        f"Style: Default,DejaVu Sans,{fontsize},{style['base']},"
+        f"{style['highlight']},&H00000000,&H64000000,-1,0,0,0,100,100,0,0,"
+        f"1,4,2,2,48,48,{margin_v},1", "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+        "MarginV, Effect, Text",
+    ]
+    # Group into chunks of up to 4 words (break on longer pauses too).
+    chunks, current = [], []
+    for w in words:
+        chunk_chars = sum(len(c["word"]) + 1 for c in current)
+        if current and (len(current) >= 4 or chunk_chars + len(w["word"]) > 24
+                        or w["start"] - current[-1]["end"] > 0.7):
+            chunks.append(current)
+            current = []
+        current.append(w)
+    if current:
+        chunks.append(current)
+    for chunk in chunks:
+        for i, active in enumerate(chunk):
+            # Hold each word until the next word starts (no flicker gaps).
+            end = chunk[i + 1]["start"] if i + 1 < len(chunk) else active["end"]
+            end = max(end, active["start"] + 0.08)
+            parts = []
+            for j, w in enumerate(chunk):
+                if j == i:
+                    parts.append(
+                        f"{{\\c{style['highlight']}\\fscx118\\fscy118}}"
+                        f"{w['word']}{{\\r}}")
+                else:
+                    parts.append(w["word"])
+            lines.append(
+                f"Dialogue: 0,{_ass_time(active['start'])},{_ass_time(end)},"
+                f"Default,,0,0,0,,{' '.join(parts)}")
+    Path(path).write_text("\n".join(lines), encoding="utf-8")
+    return True
+
+
+def sanitize_overlay(text):
+    """Brand/handle overlay text: short, safe charset only."""
+    text = re.sub(r"[^A-Za-z0-9@._\- ]", "", str(text or ""))
+    return re.sub(r"\s+", " ", text).strip()[:30]
+
+
 def render_clip(video, segments, clip, out_path, watermark=False,
-                width=1080, height=1920):
+                width=1080, height=1920,
+                caption_style=DEFAULT_CAPTION_STYLE, overlay_text=None):
     with tempfile.TemporaryDirectory() as tmp:
-        srt = Path(tmp) / "captions.srt"
-        _write_srt(segments, clip, srt)
-        fontsize = 13 if width >= 1080 else 11
-        style = (f"FontName=DejaVu Sans,FontSize={fontsize},Bold=1,"
-                 "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-                 "BorderStyle=1,Outline=2,Alignment=2,MarginV=90")
-        vf = (f"crop='min(iw,ih*9/16)':ih,scale={width}:{height},"
-              f"subtitles={srt}:force_style='{style}'")
-        if watermark:
+        ass = Path(tmp) / "captions.ass"
+        vf = f"crop='min(iw,ih*9/16)':ih,scale={width}:{height}"
+        if _write_ass(segments, clip, ass, caption_style, width, height):
+            vf += f",subtitles={ass}"
+        else:  # no word timestamps: static SRT fallback
+            srt = Path(tmp) / "captions.srt"
+            _write_srt(segments, clip, srt)
+            fontsize = 13 if width >= 1080 else 11
+            style = (f"FontName=DejaVu Sans,FontSize={fontsize},Bold=1,"
+                     "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+                     "BorderStyle=1,Outline=2,Alignment=2,MarginV=90")
+            vf += f",subtitles={srt}:force_style='{style}'"
+        overlay = sanitize_overlay(overlay_text) if overlay_text else (
+            "Clipforge" if watermark else "")
+        if overlay:
+            # textfile + expansion=none: no drawtext escaping pitfalls.
+            text_file = Path(tmp) / "overlay.txt"
+            text_file.write_text(overlay, encoding="utf-8")
+            branded = overlay != "Clipforge"
             vf += (",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/"
-                   "DejaVuSans-Bold.ttf:text='Clipforge':"
-                   f"fontsize={42 if width >= 1080 else 30}:"
-                   "fontcolor=white@0.75:x=w-tw-36:y=36")
+                   f"DejaVuSans-Bold.ttf:textfile={text_file}:expansion=none:"
+                   f"fontsize={46 if width >= 1080 else 34}:"
+                   f"fontcolor=white@{0.95 if branded else 0.75}:"
+                   + ("box=1:boxcolor=black@0.35:boxborderw=14:" if branded
+                      else "")
+                   + "x=w-tw-36:y=36")
         _run(["ffmpeg", "-y", "-ss", str(clip["start"]),
               "-to", str(clip["end"]), "-i", str(video),
-              "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast",
-              "-crf", "23", "-c:a", "aac", "-b:a", "128k",
+              "-vf", vf, "-r", "30", "-c:v", "libx264",
+              "-preset", "ultrafast", "-crf", "23",
+              "-c:a", "aac", "-b:a", "128k",
               "-movflags", "+faststart", str(out_path)])
 
 
 def process_video(video, out_dir, clip_count, watermark=False,
-                  width=1080, height=1920, progress=None):
+                  width=1080, height=1920, progress=None,
+                  caption_style=DEFAULT_CAPTION_STYLE, overlay_text=None):
     """Full pipeline. Returns list of clip dicts with 'file' names.
 
     progress(stage, percent) is called as work advances, if given.
@@ -239,7 +367,8 @@ def process_video(video, out_dir, clip_count, watermark=False,
         report("rendering", 60 + int(35 * (i - 1) / max(len(clips), 1)))
         name = f"clip-{i:02d}.mp4"
         render_clip(video, segments, clip, out_dir / name,
-                    watermark=watermark, width=width, height=height)
+                    watermark=watermark, width=width, height=height,
+                    caption_style=caption_style, overlay_text=overlay_text)
         manifest.append({**clip, "file": name,
                          "duration": round(clip["end"] - clip["start"], 1)})
     report("done", 100)
